@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amazon Scraper</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="header-left">
+      <svg class="logo-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/>
+        <path d="m21 21-4.35-4.35"/>
+      </svg>
+      <span class="logo-text">amazon scraper</span>
+    </div>
+    <div class="header-right">
+      <div class="status" id="status-wrap">
+        <span class="status-dot" id="status-dot"></span>
+        <span class="status-label" id="status-label">ready</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="search-section">
+      <div class="tool-info">
+        <h1>extract product data</h1>
+        <p>scrape names, prices, categories, and descriptions from amazon search results</p>
+      </div>
+
+      <div class="search-wrapper">
+        <input type="text" id="search" class="search-input" placeholder="search for any product..." autocomplete="off" />
+        <button id="scrape" class="scrape-btn">
+          <span>scrape</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="m21 21-4.35-4.35M11 19A8 8 0 1 1 11 3a8 8 0 0 1 8 8z"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="quick-tags">
+        <button class="tag" data-q="wireless earbuds">wireless earbuds</button>
+        <button class="tag" data-q="running shoes">running shoes</button>
+        <button class="tag" data-q="mechanical keyboard">mechanical keyboard</button>
+        <button class="tag" data-q="vitamin c">vitamin c</button>
+      </div>
+
+      <div class="how-to">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-text">
+            <span class="step-title">enter a product</span>
+            <span class="step-desc">type a search term or choose from suggestions</span>
+          </div>
+        </div>
+        <div class="step-divider"></div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-text">
+            <span class="step-title">scrape results</span>
+            <span class="step-desc">click scrape and watch the progress</span>
+          </div>
+        </div>
+        <div class="step-divider"></div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-text">
+            <span class="step-title">export data</span>
+            <span class="step-desc">download as csv or json for your analysis</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats hidden" id="stats">
+      <div class="stat-card">
+        <span class="stat-value" id="found">0</span>
+        <span class="stat-label">found</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value" id="scraped">0</span>
+        <span class="stat-label">scraped</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value" id="success">0</span>
+        <span class="stat-label">success</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value" id="time">0:00</span>
+        <span class="stat-label">time</span>
+      </div>
+    </section>
+
+    <section class="progress hidden" id="progress">
+      <div class="progress-row">
+        <span class="progress-text" id="progress-text">initializing...</span>
+        <span class="progress-count" id="progress-count"></span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+      <div class="progress-log" id="log"></div>
+      <button class="cancel-btn" id="cancel">cancel</button>
+    </section>
+
+    <section class="results hidden" id="results">
+      <div class="results-toolbar">
+        <div class="results-info">
+          <h2>results</h2>
+          <span id="count"></span>
+        </div>
+        <div class="results-actions">
+          <button class="export-btn" id="export-csv">export csv</button>
+          <button class="export-btn" id="export-json">export json</button>
+        </div>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-num">#</th>
+              <th class="col-name">product</th>
+              <th class="col-cat">category</th>
+              <th class="col-price">price</th>
+              <th class="col-desc">description</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="error hidden" id="error">
+      <span class="error-text">error</span>
+      <p id="error-msg"></p>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
