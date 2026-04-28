@@ -151,79 +151,24 @@ body {
 .scrape-btn svg { width: 14px; height: 14px; }
 
 /* ── Quick Tags ─────────────────────────────────────────────── */
-.quick-tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-bottom: 28px; }
+.quick-tags { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 28px; align-items: center; }
+
+.quick-label { font-size: 0.7rem; color: var(--text-3); }
 
 .tag {
-  padding: 5px 12px;
+  padding: 6px 14px;
   background: var(--bg-2);
   border: 1px solid var(--border);
   color: var(--text-2);
-  border-radius: 4px;
-  font-size: 0.7rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
   font-family: inherit;
   cursor: pointer;
   transition: all 0.15s;
 }
 
-.tag:hover { background: var(--bg-3); border-color: var(--border-2); color: var(--text); }
+.tag:hover { background: var(--accent-dim); border-color: var(--accent-border); color: var(--accent); }
 .tag:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-/* ── How To ─────────────────────────────────────────────────── */
-.how-to {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 18px 24px;
-  background: var(--bg-2);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-}
-
-.step {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex: 1;
-}
-
-.step-num {
-  width: 22px;
-  height: 22px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--accent-dim);
-  border-radius: 4px;
-  font-size: 0.65rem;
-  font-weight: 600;
-  color: var(--accent);
-  flex-shrink: 0;
-}
-
-.step-text {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.step-title {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--text);
-}
-
-.step-desc {
-  font-size: 0.65rem;
-  color: var(--text-3);
-}
-
-.step-divider {
-  width: 1px;
-  height: 32px;
-  background: var(--border);
-  margin: 0 16px;
-  flex-shrink: 0;
-}
 
 /* ── Stats ─────────────────────────────────────────────────── */
 .stats {

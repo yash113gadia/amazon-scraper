@@ -27,14 +27,14 @@
   <main class="main">
     <section class="search-section">
       <div class="tool-info">
-        <h1>extract product data</h1>
-        <p>scrape names, prices, categories, and descriptions from amazon search results</p>
+        <h1>Amazon Product Scraper</h1>
+        <p>Enter a product name, click scrape, and get instant results with auto-download</p>
       </div>
 
       <div class="search-wrapper">
-        <input type="text" id="search" class="search-input" placeholder="search for any product..." autocomplete="off" />
+        <input type="text" id="search" class="search-input" placeholder="e.g. wireless earbuds, coffee, headphones..." autocomplete="off" />
         <button id="scrape" class="scrape-btn">
-          <span>scrape</span>
+          <span>Start Scrape</span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="m21 21-4.35-4.35M11 19A8 8 0 1 1 11 3a8 8 0 0 1 8 8z"/>
           </svg>
@@ -42,36 +42,12 @@
       </div>
 
       <div class="quick-tags">
+        <span class="quick-label">quick search:</span>
         <button class="tag" data-q="wireless earbuds">wireless earbuds</button>
         <button class="tag" data-q="running shoes">running shoes</button>
-        <button class="tag" data-q="mechanical keyboard">mechanical keyboard</button>
-        <button class="tag" data-q="vitamin c">vitamin c</button>
-      </div>
-
-      <div class="how-to">
-        <div class="step">
-          <div class="step-num">1</div>
-          <div class="step-text">
-            <span class="step-title">enter a product</span>
-            <span class="step-desc">type a search term or choose from suggestions</span>
-          </div>
-        </div>
-        <div class="step-divider"></div>
-        <div class="step">
-          <div class="step-num">2</div>
-          <div class="step-text">
-            <span class="step-title">scrape results</span>
-            <span class="step-desc">click scrape and watch the progress</span>
-          </div>
-        </div>
-        <div class="step-divider"></div>
-        <div class="step">
-          <div class="step-num">3</div>
-          <div class="step-text">
-            <span class="step-title">export data</span>
-            <span class="step-desc">download as csv or json for your analysis</span>
-          </div>
-        </div>
+        <button class="tag" data-q="mechanical keyboard">keyboard</button>
+        <button class="tag" data-q="phone case">phone case</button>
+        <button class="tag" data-q="coffee">coffee</button>
       </div>
     </section>
 

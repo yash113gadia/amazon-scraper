@@ -1,6 +1,7 @@
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 const puppeteer = require('puppeteer-extra');
 const StealthPlugin = require('puppeteer-extra-plugin-stealth');
 
@@ -8,6 +9,23 @@ puppeteer.use(StealthPlugin());
 
 const app = express();
 const PORT = 3000;
+
+function getChromePath() {
+  const platform = os.platform();
+  if (platform === 'darwin') {
+    return '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+  } else if (platform === 'linux') {
+    const paths = ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
+    for (const p of paths) { if (fs.existsSync(p)) return p; }
+  } else if (platform === 'win32') {
+    const paths = [
+      'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+      'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe'
+    ];
+    for (const p of paths) { if (fs.existsSync(p)) return p; }
+  }
+  return null;
+}
 
 // Debug directory for screenshots
 const DEBUG_DIR = path.join(__dirname, 'debug');
@@ -79,7 +97,7 @@ app.use('/debug', express.static(DEBUG_DIR));
 // ── SSE Scrape Endpoint ─────────────────────────────────────────────────
 app.get('/api/scrape', async (req, res) => {
   const query = req.query.query;
-  const maxResults = Math.min(parseInt(req.query.limit) || 50, 100);
+  const maxResults = Math.min(parseInt(req.query.limit) || 25, 50);
 
   if (!query) {
     return res.status(400).json({ error: 'Missing query parameter' });
@@ -101,8 +119,14 @@ app.get('/api/scrape', async (req, res) => {
   try {
     sendEvent('status', { message: 'Launching browser...' });
 
+    const chromePath = getChromePath();
+    if (!chromePath) {
+      throw new Error('Chrome not found. Please install Google Chrome.');
+    }
+
     browser = await puppeteer.launch({
-      headless: 'new',
+      headless: true,
+      executablePath: chromePath,
       args: [
         '--no-sandbox',
         '--disable-setuid-sandbox',
@@ -110,8 +134,27 @@ app.get('/api/scrape', async (req, res) => {
         '--disable-web-security',
         '--disable-features=IsolateOrigins,site-per-process',
         '--window-size=1366,768',
+        '--disable-dev-shm-usage',
+        '--disable-gpu',
+        '--disable-software-rasterizer',
+        '--disable-accelerated-2d-canvas',
+        '--disable-extensions',
+        '--disable-background-networking',
+        '--disable-default-apps',
+        '--disable-sync',
+        '--disable-translate',
+        '--metrics-recording-only',
+        '--mute-audio',
+        '--no-first-run',
+        '--safebrowsing-disable-auto-update',
+        '--ignore-certificate-errors',
+        '--ignore-ssl-errors',
+        '--ignore-certificate-errors-spki-list',
       ],
       defaultViewport: { width: 1366, height: 768 },
+      handleSIGINT: true,
+      handleSIGTERM: true,
+      dumpio: false,
     });
 
     const page = await browser.newPage();
@@ -268,6 +311,7 @@ app.get('/api/scrape', async (req, res) => {
 
     // ── Step 2: Deep Scrape Each Product ───────────────────────────────
     const results = [];
+    let productPage = null;
 
     for (let i = 0; i < productLinks.length; i++) {
       const { asin, url } = productLinks[i];
@@ -279,21 +323,32 @@ app.get('/api/scrape', async (req, res) => {
       });
 
       try {
-        await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 25000 });
-        await randomDelay(1500, 3000);
+        // Create fresh page for each product to avoid frame detachment
+        if (productPage) {
+          try { await productPage.close(); } catch (e) {}
+        }
+        productPage = await browser.newPage();
+        
+        // Set fresh headers for each page
+        await productPage.setUserAgent(
+          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36'
+        );
+
+        await productPage.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+        await randomDelay(2000, 4000);
 
         // Check for CAPTCHA on product page
-        const captcha = await page.$('form[action="/errors/validateCaptcha"]');
+        const captcha = await productPage.$('form[action="/errors/validateCaptcha"]');
         if (captcha) {
           sendEvent('warning', {
             message: `CAPTCHA hit on product ${i + 1}. Waiting before retry...`,
           });
           await randomDelay(10000, 15000);
-          await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 25000 });
+          await productPage.goto(url, { waitUntil: 'domcontentloaded', timeout: 25000 });
           await randomDelay(2000, 4000);
 
           // Check again
-          const captcha2 = await page.$('form[action="/errors/validateCaptcha"]');
+          const captcha2 = await productPage.$('form[action="/errors/validateCaptcha"]');
           if (captcha2) {
             sendEvent('warning', { message: `Still CAPTCHA blocked on product ${i + 1}. Skipping.` });
             results.push({
@@ -304,7 +359,7 @@ app.get('/api/scrape', async (req, res) => {
           }
         }
 
-        const productData = await page.evaluate((selectors) => {
+        const productData = await productPage.evaluate((selectors) => {
           const getTextFirst = (selectorList) => {
             const list = Array.isArray(selectorList) ? selectorList : [selectorList];
             for (const sel of list) {
@@ -388,6 +443,17 @@ app.get('/api/scrape', async (req, res) => {
         results.push(product);
         sendEvent('product', product);
       } catch (err) {
+        const isConnectionError = 
+          err.message.includes('Connection closed') || 
+          err.message.includes('Protocol error') ||
+          err.message.includes('Target closed') ||
+          err.message.includes('detached Frame');
+        
+        if (isConnectionError) {
+          sendEvent('warning', { message: `Connection lost for product ${i + 1}. Attempting recovery...` });
+          // Try to continue with next product
+        }
+        
         sendEvent('warning', {
           message: `Failed to scrape product ${i + 1} (${asin}): ${err.message}`,
         });
@@ -400,6 +466,11 @@ app.get('/api/scrape', async (req, res) => {
           description: `Error: ${err.message}`,
           url,
         });
+      } finally {
+        if (productPage) {
+          try { await productPage.close(); } catch (e) {}
+          productPage = null;
+        }
       }
 
       // Random delay between products
@@ -415,13 +486,17 @@ app.get('/api/scrape', async (req, res) => {
       results,
     });
   } catch (err) {
-    console.error('[SCRAPER ERROR]', err);
-    sendEvent('error', { message: `Scraper error: ${err.message}` });
+    console.error('[SCRAPER ERROR]', err.message);
+    if (err.message.includes('Target closed') || err.message.includes('Browser closed')) {
+      sendEvent('error', { message: 'Browser crashed. Please try again.' });
+    } else {
+      sendEvent('error', { message: `Scraper error: ${err.message}` });
+    }
   } finally {
     if (browser) {
-      await browser.close().catch(() => {});
+      try { await browser.close(); } catch (e) {}
     }
-    res.end();
+    try { res.end(); } catch (e) {}
   }
 });
 

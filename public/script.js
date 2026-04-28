@@ -35,6 +35,17 @@ cancel.onclick = () => { if (es) es.close(); setStatus('done', 'cancelled'); cle
 exportCsv.onclick = () => exportCSV(products);
 exportJson.onclick = () => exportJSON(products);
 
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+    e.preventDefault();
+    if (products.length) exportCSV(products);
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'j') {
+    e.preventDefault();
+    if (products.length) exportJSON(products);
+  }
+});
+
 function startScrape(query) {
   reset();
   lock();
@@ -87,6 +98,13 @@ function startScrape(query) {
     addLog(d.message);
     scraped.textContent = d.total;
     es.close(); es = null; setStatus('done', 'complete'); clearInterval(timer); unlock();
+    setTimeout(() => {
+      const validProducts = products.filter(p => p.name !== 'SCRAPE FAILED' && p.name !== 'CAPTCHA BLOCKED');
+      if (validProducts.length) {
+        progressText.textContent = 'Downloading CSV...';
+        exportCSV(products);
+      }
+    }, 800);
   });
 }
 
@@ -141,9 +159,9 @@ function esc(s) { if (!s) return ''; const d = document.createElement('div'); d.
 function exportCSV(data) {
   if (!data.length) return;
   const headers = ['#', 'Product Name', 'Category', 'Price', 'Description', 'URL'];
-  const rows = data.map(p => [p.index, clean(p.name), clean(p.category), clean(p.price), clean(p.description), p.url || '']);
+  const rows = data.map(p => [p.index, clean(p.name), clean(p.category), clean(p.price), clean(p.description), String(p.url || '')]);
   let csv = headers.map(h => '"' + h + '"').join(',') + '\n';
-  rows.forEach(row => { csv += row.map(cell => '"' + (cell || '').replace(/"/g, '""') + '"').join(',') + '\n'; });
+  rows.forEach(row => { csv += row.map(cell => '"' + String(cell || '').replace(/"/g, '""') + '"').join(',') + '\n'; });
   const bom = '\ufeff';
   download(bom + csv, 'amazon_scrape_' + date() + '.csv', 'text/csv;charset=utf-8');
 }
